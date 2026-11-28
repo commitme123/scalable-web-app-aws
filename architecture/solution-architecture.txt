@@ -1,0 +1,46 @@
+Solution Architecture - Scalable Web Application with ALB and Auto Scaling
+==========================================================================
+
+Users/Internet
+   |
+   v
+Route 53 (Alias Record)
+   |
+   v
+CloudFront + WAF (Optional)
+   |
+   v
+Application Load Balancer (ALB)
+   |
+   v
+Target Group (port 80, health check /health)
+   |
+   +--------------------+--------------------+
+   |                                                |
+   v                                                v
+EC2 Instance (AZ-1a)                      EC2 Instance (AZ-1b)
+  in Private Subnet                         in Private Subnet
+   |                                                |
+   v                                                v
+PostgreSQL RDS Multi-AZ (Primary + Standby)
+  in Private Subnets
+
+Networking:
+- VPC 10.0.0.0/16
+- Public subnets: ALB, NAT Gateway, Internet Gateway
+- Private subnets: EC2, RDS
+- NAT Gateway per AZ for outbound internet from private resources
+
+Security:
+- ALB SG: HTTP/HTTPS from 0.0.0.0/0
+- EC2 SG: port 80 from ALB SG only
+- RDS SG: port 5432 from EC2 SG only
+- No bastion host; access via Systems Manager Session Manager
+
+Scaling:
+- Launch Template with user_data bootstrap
+- Auto Scaling Group: min 2, desired 2, max 6
+- Target tracking policy: average CPU 70%
+
+Diagram source: create this in draw.io / Lucidchart using the layout above.
+Export as PNG to architecture/solution-architecture.png
